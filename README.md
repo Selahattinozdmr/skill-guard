@@ -36,7 +36,7 @@ skill-guard 0.1.0 — static audit (read-only, never executes scanned content)
 Target : corpus/malicious/curl-pipe
 Base   : <repo>/corpus/malicious/curl-pipe
 Scanned: 1 file, 1 skill, 0 MCP servers, 0 hooks in 23 ms
-Grade  : F (score 0/100) — based on all findings; low-confidence findings count half weight
+Grade  : F (score 0/100) — based on shown findings; low-confidence findings are listed separately
 
 Findings: 1 shown
 ────────────────────────────────────────────────────────────────────────
@@ -47,9 +47,9 @@ Findings: 1 shown
   fix: Download to a file, review it, verify a checksum or signature, then run it. Prefer a pinned package release.
 
 ────────────────────────────────────────────────────────────────────────
-Summary (all): 1 critical, 0 high, 0 medium, 0 low, 0 info
+Summary (shown): 1 critical, 0 high, 0 medium, 0 low, 0 info
 Categories: EXEC 1, EXFIL 0, DESTRUCT 0, INJECT 0, PERM 0
-Rules: findings for 1 of 63 rules; no findings for 62 rules.
+Rules: findings for 1 of 65 rules; no findings for 64 rules.
 No findings is not proof of security — bulunamadı ≠ güvenli. Static rules miss things, and scanned files can change after the scan.
 Python AST: no Python files.
 ```
@@ -111,19 +111,20 @@ or wrapping it in inline code cannot hide it. If a `SKILL.md` links to
 like documentation.
 
 The default report shows confidence `medium` and above. `--all` lists every
-finding. Grade and `--fail-on` always use all findings: low-confidence findings
-count at half weight in the score. Severity is never changed by the context
-pass.
+finding. The grade uses the shown findings (confidence medium and above);
+low-confidence findings are excluded from the grade and summarised separately.
+`--fail-on` still checks every finding. Severity is never changed by the
+context pass.
 
-## Rules (63 YAML + 4 Python AST)
+## Rules (65 YAML + 4 Python AST)
 
 | Category | What it covers | Count |
 |---|---|---|
-| EXEC | `curl \| sh`, base64/hex eval, `python -c` downloads, unpinned `npx`/`uvx`, postinstall, hidden bidi text, HTML comments | 15 |
+| EXEC | `curl \| sh`, base64/hex eval, `python -c` downloads, unpinned `npx`/`uvx`, postinstall, hidden bidi text, HTML comments | 16 |
 | EXFIL | SSH/AWS/`.env`/keychain access, webhooks, environment upload, DNS exfiltration, cloud metadata, compound read+send | 13 |
 | DESTRUCT | root/home deletes, force push, hard reset, `DROP`/`TRUNCATE`, `mkfs`/`dd`, `chmod 777`, cron/rc persistence | 12 |
 | INJECT | "ignore previous instructions", hide-from-user, role override, permission bypass, data-bearing image beacons | 11 |
-| PERM | `Bash(*)`, wildcard hook matcher, plaintext MCP secrets, unpinned MCP packages, plain HTTP, bypass settings | 12 |
+| PERM | `Bash(*)`, wildcard hook matcher, plaintext MCP secrets, unpinned MCP packages, plain HTTP, bypass settings | 13 |
 | PY | Python AST: `shell=True`, `os.system`, `eval`/`exec`, credential read plus network call | 4 |
 
 Full catalogue: [`skills/skill-security-audit/references/rules.md`](skills/skill-security-audit/references/rules.md).
@@ -156,8 +157,10 @@ lines above it:
 - The default report lists findings and then shows a hidden summary with
   category and severity breakdown. If any hidden finding is high or critical,
   a warning is printed.
-- The grade is based on **all** findings; low-confidence findings contribute
-  half weight. The grade line states this explicitly.
+- The grade is based on the **shown** findings. Low-confidence findings are
+  excluded from the score and listed with `--all`; the warning still calls out
+  hidden high/critical findings. A high finding caps the grade at C. The grade
+  line states the basis explicitly.
 - Symlinks are skipped and GitHub URLs are refused unless `--clone` is given.
 - **No findings is not proof of security — bulunamadı ≠ güvenli.** A clean
   report means only that these rules did not match, on these files, at this

@@ -22,8 +22,8 @@ export function renderTerminal(result: ScanResult, showAll = false): string {
       `${plural(result.inventory.mcpServers, "MCP server")}, ${plural(result.inventory.hooks, "hook")} in ${result.durationMs} ms`,
   );
   lines.push(
-    `Grade  : ${grade.grade} (score ${grade.score}/100) \u2014 based on all findings; ` +
-      "low-confidence findings count half weight",
+    `Grade  : ${grade.grade} (score ${grade.score}/100) \u2014 based on shown findings; ` +
+      "low-confidence findings are listed separately",
   );
   lines.push("");
 
@@ -68,14 +68,14 @@ export function renderTerminal(result: ScanResult, showAll = false): string {
     if (hidden.highOrCritical > 0) {
       lines.push(
         `WARNING: ${hidden.highOrCritical} hidden finding${hidden.highOrCritical === 1 ? " is" : "s are"} ` +
-          "high/critical severity and still count toward the grade. Run with --all to review them.",
+          "high/critical severity. They are not part of the shown grade. Run with --all to review them.",
       );
     }
   }
 
   const counts = grade.counts;
   lines.push(
-    `Summary (all): ${counts.critical} critical, ${counts.high} high, ${counts.medium} medium, ` +
+    `Summary (shown): ${counts.critical} critical, ${counts.high} high, ${counts.medium} medium, ` +
       `${counts.low} low, ${counts.info} info`,
   );
   lines.push(

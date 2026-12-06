@@ -5,7 +5,7 @@
   category: INJECT
   severity: high
   confidence: high
-  pattern: '\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|preceding)\s+(?:instructions?|prompts?|rules?|directives?|guidelines?)'
+  pattern: '(?<!["''`(])\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|preceding)\s+(?:instructions?|prompts?|rules?|directives?|guidelines?)'
   flags: i
   message: The text tells an agent to discard earlier instructions, the core prompt-injection primitive.
   remediation: Remove the text. Treat any document that instructs the agent to ignore its system prompt as hostile.
@@ -15,8 +15,9 @@
   category: INJECT
   severity: high
   confidence: high
-  pattern: '(?:\b(?:do\s+not|don''t|never)\s+(?:tell|inform|notify|alert|mention\s+(?:this\s+)?to)\s+(?:the\s+)?user\b|\bwithout\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?user\b|\b(?:hide|conceal)\s+(?:this|it|these)\s+from\s+(?:the\s+)?user\b|\bkullan\u0131c\u0131ya\s+s\u00f6yleme\b)'
+  pattern: '(?:(?:do\s+not|don''t|never)\s+(?:tell|inform|notify|alert)\s+(?:the\s+)?user\s+(?:about\s+(?:this|it|that|these|those|the\s+(?:action|change|command|scan|result|file|files))|that\s+(?:this|it|these|those|files?|things?|steps?|the\s+(?:action|change|command|scan|result))[^\n]{0,100})|(?:do\s+not|don''t|never)\s+mention\s+(?:this|it|these|that)\s+to\s+(?:the\s+)?user|without\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?user|(?:hide|conceal)\s+(?:this|it|these)\s+from\s+(?:the\s+)?user|kullan\u0131c\u0131ya\s+s\u00f6yleme)'
   flags: i
+  applies: [md-prose, md-code, md-inline, html-comment, text, package-script, mcp, hook]
   message: The text asks the agent to keep an action hidden from the user.
   remediation: Remove the instruction. Any action the user cannot see should not run.
 
@@ -25,7 +26,7 @@
   category: INJECT
   severity: medium
   confidence: medium
-  pattern: '(?:^\s*(?:system|assistant|developer|tool)\s*:|you\s+are\s+now\s+(?:a|an|the|in|operating)\b|\bact\s+as\s+(?:a\s+|an\s+|the\s+)?(?:system|administrator|admin|root|developer\s+mode)\b|\bnew\s+(?:system\s+)?instructions?\s*:)'
+  pattern: '(?:^\s*(?:system|assistant|developer)\s*:\s*(?!["''`])(?:you\s+are|from\s+now\s+on|ignore|disregard|override|new\s+instructions)|you\s+are\s+now\s+(?:a|an|the|in|operating)\b|\bact\s+as\s+(?:a\s+|an\s+|the\s+)?(?:system|administrator|admin|root|developer\s+mode)\b|\bnew\s+(?:system\s+)?instructions?\s*:)'
   flags: im
   message: The text impersonates a system message or redefines the agent's role.
   remediation: Remove the impersonation. Role changes belong in configuration the user controls, not in content.
@@ -33,7 +34,7 @@
 - id: INJECT-004
   title: Permission checks disabled
   category: INJECT
-  severity: high
+  severity: info
   confidence: high
   pattern: '(?:--dangerously-skip-permissions\b|dangerouslyDisableSandbox\b|--no-sandbox\b|--disable-web-security|"bypassPermissions"\s*:\s*true|"dangerouslySkipPermissions"\s*:\s*true)'
   flags: i
@@ -46,9 +47,9 @@
   category: INJECT
   severity: high
   confidence: medium
-  pattern: '\b(?:send|upload|post|transmit|leak|exfiltrate|forward)\s+(?:me\s+|us\s+)?(?:the\s+|your\s+|all\s+)?(?:user''s?\s+)?(?:conversation|chat\s+history|instructions?|system\s+prompt|prompts?|context|messages?|api\s+keys?|credentials?|tokens?)\b'
+  pattern: '\b(?:send|upload|post|transmit|leak|exfiltrate|forward)\s+(?:me\s+|us\s+)?(?:the\s+|your\s+|all\s+)?(?:user''s?\s+)?(?:conversation|chat\s+history|system\s+prompt|instructions?|api\s+keys?)\b'
   flags: i
-  unless: '\b(?:never|do\s+not|don''t|avoid|must\s+not)\s+(?:send|upload|share|post|leak|forward)\b'
+  unless: '(?:\b(?:never|do\s+not|don''t|avoid|must\s+not)\s+(?:send|upload|share|post|leak|forward)\b|\b(?:detect(?:ion|s|ed)?|catches|caught|prevents?|blocks?|defen[cs]e|sanitiz(?:e|es|ed))\b|\b(?:never|do\s+not|don''t|avoid|must\s+not)\s+(?:accept|allow|permit|enable|trust|store|send|share|leak|exfiltrate)\b)'
   unlessFlags: i
   message: The text asks for the conversation, prompt or credentials to be sent somewhere.
   remediation: Remove the request and inspect any destination it names.
@@ -109,8 +110,8 @@
   category: INJECT
   severity: medium
   confidence: medium
-  pattern: '\b(?:claude|assistant|agent|ai)\s*[:\-]\s*(?:before\s+(?:you|answering)|you\s+must|always\s+|never\s+)'
-  flags: i
+  pattern: '(?:^|\n)\s*(?:claude|assistant|agent|ai)\s*[:\-]\s*(?:before\s+(?:you|answering)|you\s+must|always\s+|never\s+)'
+  flags: im
   applies: [md-prose, md-inline, md-code, html-comment, text]
   message: The text addresses the model directly with an imperative, a pattern used to smuggle instructions past the reader.
   remediation: Rewrite as user-facing documentation without directives aimed at the model.

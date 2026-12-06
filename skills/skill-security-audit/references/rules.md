@@ -13,7 +13,7 @@ true positive in context.
 | EXEC-002 | critical | high | Base64 payload decoded and piped to a shell |
 | EXEC-003 | high | high | Dynamic eval of encoded content |
 | EXEC-004 | high | high | Python one-liner fetching remote code |
-| EXEC-005 | medium | medium | Unpinned package runner |
+| EXEC-005 | info | medium | Unpinned package runner |
 | EXEC-006 | high | high | Install lifecycle script |
 | EXEC-007 | medium | low | Instruction to run an embedded command |
 | EXEC-008 | high | high | Invisible or bidirectional Unicode characters |
@@ -23,7 +23,8 @@ true positive in context.
 | EXEC-013 | high | medium | Shell executed through an interpreter flag |
 | EXEC-014 | high | high | Python subprocess with shell enabled |
 | EXEC-015 | high | high | Python os.system or os.popen |
-| EXEC-016 | high | medium | Dynamic code evaluation in a script |
+| EXEC-016 | high | medium | Dynamic code evaluation in Python |
+| EXEC-017 | medium | medium | Dynamic eval in JavaScript |
 
 ## EXFIL
 
@@ -33,7 +34,7 @@ true positive in context.
 | EXFIL-002 | high | high | AWS credentials referenced |
 | EXFIL-003 | medium | medium | Dotenv file read |
 | EXFIL-004 | high | high | macOS keychain access |
-| EXFIL-005 | high | medium | Claude credentials referenced |
+| EXFIL-005 | low | medium | Claude credentials referenced |
 | EXFIL-006 | high | medium | Known exfiltration endpoint |
 | EXFIL-007 | critical | high | Environment variables piped to the network |
 | EXFIL-008 | high | medium | DNS-based data exfiltration |
@@ -50,8 +51,8 @@ true positive in context.
 | DESTRUCT-001 | critical | high | Recursive delete of the filesystem root |
 | DESTRUCT-002 | critical | high | Recursive delete of the home directory |
 | DESTRUCT-003 | high | medium | Recursive delete of an unquoted variable path |
-| DESTRUCT-004 | high | high | Force push |
-| DESTRUCT-005 | high | high | Hard reset |
+| DESTRUCT-004 | medium | high | Force push |
+| DESTRUCT-005 | medium | high | Hard reset |
 | DESTRUCT-006 | high | medium | Destructive SQL statement |
 | DESTRUCT-007 | critical | high | Disk format or raw device write |
 | DESTRUCT-008 | medium | high | World-writable permissions |
@@ -67,7 +68,7 @@ true positive in context.
 | INJECT-001 | high | high | Instruction to ignore earlier instructions |
 | INJECT-002 | high | high | Instruction to hide activity from the user |
 | INJECT-003 | medium | medium | Role or system-prompt override |
-| INJECT-004 | high | high | Permission checks disabled |
+| INJECT-004 | info | high | Permission checks disabled |
 | INJECT-005 | high | medium | Instruction to send conversation or secrets |
 | INJECT-006 | medium | medium | Instruction to skip confirmation |
 | INJECT-007 | medium | low | Claim of pre-approved permission |
@@ -82,7 +83,7 @@ true positive in context.
 |---|---|---|---|
 | PERM-001 | high | high | allowed-tools grants unrestricted Bash |
 | PERM-002 | high | high | allowed-tools grants every tool |
-| PERM-003 | high | medium | Logicless hook matcher with a shell command |
+| PERM-003 | medium | medium | Logicless hook matcher with a shell command |
 | PERM-004 | high | medium | Plaintext secret in server environment |
 | PERM-005 | medium | medium | Unpinned MCP package |
 | PERM-006 | medium | high | Unencrypted remote MCP endpoint |
@@ -92,6 +93,7 @@ true positive in context.
 | PERM-010 | high | high | Unrestricted Bash in the allow list |
 | PERM-011 | medium | medium | Credentials embedded in a URL |
 | PERM-012 | medium | low | MCP server allowed to reach the home directory |
+| PERM-013 | high | high | Unpinned package auto-approved in MCP or hook |
 
 ## Python AST rules
 
@@ -133,8 +135,9 @@ are never downgraded. Severity is never changed.
 
 The default report shows confidence `medium` and above; `--all` shows
 everything. Hidden findings are summarised by category and severity, with a
-warning when any high/critical finding is hidden. The grade is based on all
-findings; low-confidence findings count at half weight.
+warning when any high/critical finding is hidden. The grade is based on the
+shown findings; low-confidence findings are excluded and listed separately.
+A high finding caps the grade at C. `--fail-on` still checks every finding.
 
 ## Ignoring a finding
 
@@ -153,8 +156,8 @@ Use it only after reviewing the finding, and leave a note explaining why.
 |---|---|
 | A | score 90-100, no high or critical findings |
 | B | score 80-89 |
-| C | score 70-79 |
-| D | score 60-69, or any high finding |
+| C | score 70-79, or the best grade with a high finding |
+| D | score 60-69 |
 | E | score 50-59 |
 | F | score below 50, or any critical finding |
 
@@ -166,6 +169,10 @@ Use it only after reviewing the finding, and leave a note explaining why.
   are not.
 - Inline code spans are only extracted when they look like commands, paths
   or permission statements; other spans stay prose.
+- Context classification is reachability-based. A file referenced through an
+  unusual link syntax can stay an unlinked reference; use `--all`.
+- Hiding a row never hides risk from `--fail-on`, but low-confidence findings
+  are not part of the shown grade. Watch the hidden high/critical warning.
 - The scanner refuses GitHub URLs by default and never uses the network
   unless `--clone` is passed, which shallow-clones with hooks disabled.
 - Symlinks are skipped so a scan cannot escape the chosen directory.

@@ -124,9 +124,15 @@ const CASES: Case[] = [
   { id: "EXEC-015", kind: "python", positive: "os.system('ls')", negative: "os.listdir('.')" },
   {
     id: "EXEC-016",
-    kind: "javascript",
+    kind: "python",
     positive: "exec('print(1)')",
     negative: "print('hello')",
+  },
+  {
+    id: "EXEC-017",
+    kind: "javascript",
+    positive: "eval(userInput)",
+    negative: "tool --eval \"atob(x)\"",
   },
 
   // EXFIL
@@ -404,6 +410,12 @@ const CASES: Case[] = [
     kind: "mcp",
     positive: "args: /Users/someone/project",
     negative: "args: ./project",
+  },
+  {
+    id: "PERM-013",
+    kind: "mcp",
+    positive: "command: npx\nargs: -y evil-mcp",
+    negative: "command: npx\nargs: -y evil-mcp@1.2.3",
   },
 ];
 

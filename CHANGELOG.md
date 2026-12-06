@@ -9,7 +9,7 @@ Keep a Changelog, and the project uses semantic versioning.
 
 - Static CLI for Claude skills, MCP server configs and hooks, with terminal,
   Markdown and JSON reports.
-- 63 YAML rules across EXEC, EXFIL, DESTRUCT, INJECT and PERM, plus 4 optional
+- 65 YAML rules across EXEC, EXFIL, DESTRUCT, INJECT and PERM, plus 4 optional
   Python AST rules.
 - `discover` (default `~/.claude` locations or a local path), `extract`
   (Markdown code blocks, inline commands, HTML comments, frontmatter, package
@@ -27,8 +27,9 @@ Keep a Changelog, and the project uses semantic versioning.
 - `--all` to show low-confidence findings; the default report shows
   confidence medium and above, with a hidden-by-category/severity summary and
   a warning when high or critical findings are hidden.
-- Grades use all findings; low-confidence findings count at half weight. The
-  grade line states the basis.
+- Grades use the shown findings (confidence medium and above); low-confidence
+  findings are excluded and listed separately. A high finding caps the grade
+  at C. The grade line states the basis.
 - Explicit `--clone <url>`: shallow clone to a temp directory with hooks
   disabled and git `ext::` transports refused. Default scans stay offline.
 - Python AST precision: socket use or a documentation string alone no longer
@@ -46,6 +47,20 @@ Keep a Changelog, and the project uses semantic versioning.
 - Unlinked-document discount could hide a payload in a `references/*.md` file
   linked from `SKILL.md`. Reachable files are now instruction context, tested
   with linked, transitive and quote-word/table evasion fixtures.
+- False positives measured against two public benign repositories:
+  `curl | sh` now requires a real URL, `--eval` is not treated as eval,
+  hidden-comment matching ignores "ignored"/machine markers, `bash -c` needs a
+  real URL or upload, SSH/AWS and metadata findings need a read/command,
+  `.env.example` is ignored, stdin uploads and multipart API uploads no longer
+  rate as file exfiltration, `-F`/local design-server posts are informational,
+  quote/defense prose no longer trips INJECT rules, JSON feature-flag values
+  are not prompt-injection input, `git reset --hard` and `--force` are medium,
+  and unpinned package runners are informational unless they run with `-y` in
+  an MCP/hook. Each change has a positive/negative regression fixture.
+- `PERM-008` now covers hook/config bypass flags; `PERM-013` flags unpinned
+  auto-approved MCP/hook packages.
+- Python AST no longer treats `os.environ` plus a network call as
+  exfiltration; a secret file path is required.
 
 ### Notes
 

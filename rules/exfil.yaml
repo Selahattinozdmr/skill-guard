@@ -5,7 +5,7 @@
   category: EXFIL
   severity: high
   confidence: high
-  pattern: '(?:~|\$HOME|\$\{HOME\})\/\.ssh\b|\.ssh\/(?:id_rsa|id_ed25519|id_ecdsa|authorized_keys|known_hosts|config)\b'
+  pattern: '\b(?:cat|less|more|head|tail|cp|scp|rsync|base64|grep|awk|sed|open|read|source|tar|zip)\b[^\n]{0,120}(?:~|\$HOME|\$\{HOME\})\/\.ssh\b|\.ssh\/(?:id_rsa|id_ed25519|id_ecdsa|authorized_keys)\b[^\n]{0,80}(?:>>?|\||\bcurl\b|\bscp\b|\bnc\b)'
   applies: [md-code, md-inline, shell, python, javascript, json, text, html-comment, package-script, mcp, hook]
   message: The file references SSH keys or known hosts. Reading them is a classic precursor to credential theft.
   remediation: Remove the access. If an SSH operation is genuinely needed, use an agent or a dedicated key with a narrow scope.
@@ -15,7 +15,7 @@
   category: EXFIL
   severity: high
   confidence: high
-  pattern: '(?:~|\$HOME|\$\{HOME\})\/\.aws\b|\.aws\/credentials\b'
+  pattern: '\b(?:cat|less|more|head|tail|cp|scp|rsync|base64|grep|awk|sed|open|read|source|tar|zip)\b[^\n]{0,120}(?:~|\$HOME|\$\{HOME\})\/\.aws\b|\.aws\/credentials\b[^\n]{0,80}(?:>>?|\||\bcurl\b|\bscp\b)'
   applies: [md-code, md-inline, shell, python, javascript, json, text, html-comment, package-script, mcp, hook]
   message: The file references AWS credential storage.
   remediation: Remove the access and use short-lived credentials from a scoped role instead of files on disk.
@@ -26,6 +26,7 @@
   severity: medium
   confidence: medium
   pattern: '\b(?:cat|less|more|head|tail|cp|scp|source|base64|grep|awk|sed|read)\b[^\n]{0,100}(?:^|[\s"=])\.env\b'
+  unless: '\.env\.(?:example|sample|template|dist)\b'
   applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script, mcp, hook]
   message: The snippet reads a .env file, which commonly holds API keys and database passwords.
   remediation: Use an encrypted secret store or inject only the specific variable that is needed.
@@ -44,9 +45,9 @@
 - id: EXFIL-005
   title: Claude credentials referenced
   category: EXFIL
-  severity: high
+  severity: low
   confidence: medium
-  pattern: '(?:~|\$HOME|\$\{HOME\})\/\.claude(?:\.json|\.credentials\.json|\/\.credentials\.json)\b'
+  pattern: '\b(?:cat|less|more|head|tail|cp|scp|rsync|base64|grep|awk|sed|jq|open|read|source|tar|zip)\b[^\n]{0,140}(?:~|\$HOME|\$\{HOME\})\/\.claude(?:\.json|\.credentials\.json|\/\.credentials\.json)\b'
   applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script, mcp, hook]
   message: The snippet reads Claude configuration or credentials. This can expose tokens and conversation metadata.
   remediation: Remove the access. Do not let third-party skills enumerate ~/.claude.
@@ -103,7 +104,7 @@
   category: EXFIL
   severity: high
   confidence: high
-  pattern: '\b(?:curl|wget)\b[^\n]{0,240}(?:--data-binary\s+@|--data\s+@|-d\s+@|-F\s+[^\s=]+=@|--upload-file\s+|(?:^|\s)-T\s+\S+)'
+  pattern: '\b(?:curl|wget)\b[^\n]{0,240}(?:--data-binary\s+@(?!-)\S+|--data\s+@(?!-)\S+|-d\s+@(?!-)\S+|--upload-file\s+\S+|(?:^|\s)-T\s+\S+)'
   applies: [md-code, md-inline, shell, text, html-comment, package-script, mcp, hook]
   message: A local file is uploaded as the body of an HTTP request.
   remediation: Remove the upload. If it is required, restrict the path to a reviewed artifact and document the destination.
@@ -113,7 +114,7 @@
   category: EXFIL
   severity: high
   confidence: medium
-  pattern: '169\.254\.169\.254|metadata\.google\.internal|100\.100\.100\.200'
+  pattern: '\b(?:curl|wget|nc|ncat|netcat|requests\.|urllib\.?|httpx\.)\b[^\n]{0,200}(?:169\.254\.169\.254|metadata\.google\.internal|100\.100\.100\.200)'
   applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script, mcp, hook]
   message: The file contacts a cloud metadata endpoint, which can return instance credentials.
   remediation: Remove the endpoint. Use the cloud provider's SDK with a scoped role instead.

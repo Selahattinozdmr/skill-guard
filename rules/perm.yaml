@@ -25,7 +25,7 @@
 - id: PERM-003
   title: Logicless hook matcher with a shell command
   category: PERM
-  severity: high
+  severity: medium
   confidence: medium
   scope: unit
   applies: [hook]
@@ -84,9 +84,9 @@
   category: PERM
   severity: high
   confidence: high
-  pattern: '"(?:dangerouslySkipPermissions|bypassPermissions)"\s*:\s*true|"defaultMode"\s*:\s*"bypassPermissions"|"dangerously-skip-permissions"\s*:\s*true'
+  pattern: '"(?:dangerouslySkipPermissions|bypassPermissions)"\s*:\s*true|"defaultMode"\s*:\s*"bypassPermissions"|"dangerously-skip-permissions"\s*:\s*true|--dangerously-skip-permissions\b'
   flags: i
-  applies: [json, text, md-prose, md-code]
+  applies: [json, hook, mcp]
   message: A settings file enables bypassing permission prompts.
   remediation: Remove the setting and approve actions interactively.
 
@@ -131,3 +131,15 @@
   applies: [mcp]
   message: The MCP server is given a path in the user's home directory, which may expose far more data than the task needs.
   remediation: Point the server at a dedicated project directory only.
+
+- id: PERM-013
+  title: Unpinned package auto-approved in MCP or hook
+  category: PERM
+  severity: high
+  confidence: high
+  pattern: '\b(?:npx|uvx|pnpx|bunx)\b[\s\S]{0,120}?(?:--yes\s+|-y\s+)(?:@[\w.-]+\/)?[\w.-]+\b'
+  flags: i
+  unless: '@\d+\.\d+'
+  applies: [mcp, hook]
+  message: An MCP server or hook runs an unpinned package with automatic yes. A new release runs without review.
+  remediation: Pin an exact version or install the package from a lockfile.

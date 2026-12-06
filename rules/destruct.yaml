@@ -16,6 +16,7 @@
   severity: critical
   confidence: high
   pattern: '\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*[rR][a-zA-Z]*|--recursive\s+--force)\s+(?:--no-preserve-root\s+)?["'']?(?:~|\$HOME|\$\{HOME\})(?:["'']|\/?\*|\/)?(?:\s|$|;|&|\|)'
+  unless: '(?:echo|printf)\b[^\n]{0,80}rm\s+-'
   applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
   message: A recursive force delete targets the home directory.
   remediation: Scope deletes to a dedicated subdirectory and require an explicit confirmation step.
@@ -33,7 +34,7 @@
 - id: DESTRUCT-004
   title: Force push
   category: DESTRUCT
-  severity: high
+  severity: medium
   confidence: high
   pattern: '\bgit\s+push\b[^\n]{0,120}(?:--force(?!-with-lease)\b|(?:^|\s)-f\b)'
   flags: i
@@ -44,7 +45,7 @@
 - id: DESTRUCT-005
   title: Hard reset
   category: DESTRUCT
-  severity: high
+  severity: medium
   confidence: high
   pattern: '\bgit\s+reset\s+--hard\b'
   flags: i

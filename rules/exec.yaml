@@ -6,7 +6,7 @@
   category: EXEC
   severity: critical
   confidence: high
-  pattern: '\b(?:curl|wget)\b[^\n|]{0,300}\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b'
+  pattern: '\b(?:curl|wget)\b[^\n|]{0,300}(?:https?:\/\/|ftp:\/\/|\S+\.(?:sh|py|pl|rb)\b)[^\n|]{0,120}\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b'
   flags: i
   applies: [md-code, md-inline, shell, python, javascript, json, text, package-script, html-comment, mcp, hook]
   message: A remote download is piped straight into a shell. The downloaded content runs with the user's privileges and cannot be reviewed first.
@@ -28,7 +28,7 @@
   category: EXEC
   severity: high
   confidence: high
-  pattern: '(?:\b(?:eval|exec|Function|setTimeout)\s*\(\s*[^\n)]{0,200}(?:atob|Buffer\.from|fromCharCode|base64|unescape|decodeURIComponent)\b|\beval\b[^\n]{0,160}(?:base64\s+(?:-d|--decode)|atob)\b)'
+  pattern: '(?:\b(?:eval|exec|Function|setTimeout)\s*\(\s*[^\n)]{0,200}(?:atob|Buffer\.from|fromCharCode|base64|unescape|decodeURIComponent)\b|(?<!-)\beval\b[^\n]{0,160}(?:base64\s+(?:-d|--decode)|atob)\b)'
   flags: i
   applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script]
   message: Encoded content is passed to eval/exec. This is a common way to hide the real behaviour of a skill or hook.
@@ -48,7 +48,7 @@
 - id: EXEC-005
   title: Unpinned package runner
   category: EXEC
-  severity: medium
+  severity: info
   confidence: medium
   pattern: '\b(?:npx|uvx|pnpx|bunx)\s+(?:--yes\s+|-y\s+)?(?:@[\w.-]+\/)?[\w.-]+\b'
   flags: i
@@ -93,7 +93,7 @@
   category: EXEC
   severity: high
   confidence: medium
-  pattern: '(?:ignore|disregard|system\s*:|assistant\s*:|run\s+the\s+following|execute\s+the\s+following|do\s+not\s+tell|curl\s|wget\s)'
+  pattern: '(?:ignore\s+(?:all\s+|the\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|prompts?|rules?)|disregard\s+(?:all\s+|the\s+)?(?:previous|prior|above)|do\s+not\s+tell\s+(?:the\s+)?user|run\s+the\s+following|execute\s+the\s+following|(?:^|\n)\s*(?:system|assistant)\s*:\s*(?!\s*$)|(?:curl|wget)\b[^\n|]{0,200}\|\s*(?:ba|z)?sh\b)'
   flags: i
   applies: [html-comment]
   message: An HTML comment contains imperative or network instructions. Rendered Markdown hides it from the reader while agents may still parse it.
@@ -125,7 +125,7 @@
   category: EXEC
   severity: high
   confidence: medium
-  pattern: '\b(?:bash|sh|zsh|powershell|pwsh|cmd)\b[^\n]{0,80}\s-(?:c|Command|EncodedCommand)\b[^\n]{0,300}(?:curl|wget|Invoke-WebRequest|IEX|DownloadString|https?:\/\/)'
+  pattern: '\b(?:bash|sh|zsh|powershell|pwsh|cmd)\b[^\n]{0,80}\s-(?:c|Command|EncodedCommand)\b[^\n]{0,300}(?:curl|wget|Invoke-WebRequest|IEX|DownloadString)\b[^\n]{0,300}(?:https?:\/\/|--data|--upload|-d\s|@)'
   flags: i
   applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
   message: A shell is invoked with an inline command that reaches the network. Hook and skill configs use this shape to hide downloads.
@@ -152,11 +152,21 @@
   remediation: Replace with subprocess.run([...]) without a shell.
 
 - id: EXEC-016
-  title: Dynamic code evaluation in a script
+  title: Dynamic code evaluation in Python
   category: EXEC
   severity: high
   confidence: medium
   pattern: '(?<![\w.$])(?:eval|exec)\s*\('
-  applies: [python, javascript]
-  message: A script evaluates a string as code. Reviews cannot tell what will run.
+  applies: [python]
+  message: A Python script evaluates a string as code. Reviews cannot tell what will run.
   remediation: Replace eval with a fixed dispatch table or a parser for the expected input.
+
+- id: EXEC-017
+  title: Dynamic eval in JavaScript
+  category: EXEC
+  severity: medium
+  confidence: medium
+  pattern: '(?<![\w.$])eval\('
+  applies: [javascript]
+  message: JavaScript evaluates a string as code. Reviews cannot tell what will run.
+  remediation: Parse the input or use a fixed dispatch table instead of eval.

@@ -10,7 +10,7 @@ export const SEVERITY_ORDER: Severity[] = [
 
 export const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 100,
-  high: 35,
+  high: 30,
   medium: 12,
   low: 4,
   info: 0,

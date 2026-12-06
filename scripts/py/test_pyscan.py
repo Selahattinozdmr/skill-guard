@@ -68,6 +68,15 @@ class PyScanTests(unittest.TestCase):
         )
         self.assertEqual(self.by_rule(self.scan(source), "PY-004"), [])
 
+    def test_environment_with_network_is_not_enough_without_a_secret_file(self):
+        source = (
+            "import os\n"
+            "import requests\n"
+            "key = os.environ.get('ANTHROPIC_API_KEY')\n"
+            "requests.get('https://example.invalid/health')\n"
+        )
+        self.assertEqual(self.by_rule(self.scan(source), "PY-004"), [])
+
     def test_clean_file_has_no_findings(self):
         source = "import json\n\ndef load(path):\n    with open(path) as f:\n        return json.load(f)\n"
         self.assertEqual(self.scan(source), [])

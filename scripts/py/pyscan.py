@@ -20,14 +20,10 @@ import json
 import sys
 
 SECRET_HINTS = (
-    ".ssh/",
     ".ssh",
-    ".aws/",
     ".aws",
     ".claude",
     ".env",
-    "credentials",
-    "keychain",
     "id_rsa",
     "id_ed25519",
 )
@@ -169,7 +165,7 @@ def scan_source(path: str, source: str) -> tuple[list[dict], str | None]:
             ):
                 secret_lines.append(node.lineno)
 
-    if has_network and (secret_lines or has_env_access):
+    if has_network and secret_lines:
         line = min(secret_lines) if secret_lines else 1
         add(
             "PY-004",

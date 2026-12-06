@@ -44,7 +44,7 @@ never uses the network.
    findings. Do not describe a scan with no findings as a verdict: report
    "no findings for N rules" and add that absence of findings is not proof of
    security. The grade and `--fail-on` always include low-confidence findings;
-   low-confidence findings count half weight in the grade.
+   low-confidence findings are excluded from the shown grade; a high finding caps it at C.
 
 4. **Explain the impact in plain language.** Say what the skill could do on
    this machine (credential read, outbound request, destructive command,

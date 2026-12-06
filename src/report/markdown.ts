@@ -23,7 +23,7 @@ export function renderMarkdown(result: ScanResult, showAll = false): string {
   lines.push(`- **Generated:** ${result.generatedAt}`);
   lines.push(`- **Scanned:** ${result.filesScanned} files, ${result.inventory.skills.length} skills, ${result.inventory.mcpServers} MCP servers, ${result.inventory.hooks} hooks in ${result.durationMs} ms`);
   lines.push(
-    `- **Grade:** ${grade.grade} (score ${grade.score}/100) — based on all findings; low-confidence findings count half weight`,
+    `- **Grade:** ${grade.grade} (score ${grade.score}/100) — based on shown findings; low-confidence findings are listed separately`,
   );
   lines.push(
     `- **Rules:** ${
@@ -43,7 +43,7 @@ export function renderMarkdown(result: ScanResult, showAll = false): string {
   );
   lines.push("");
 
-  lines.push("## Summary (all findings)");
+  lines.push("## Summary (shown findings)");
   lines.push("");
   lines.push("| Severity | Count |");
   lines.push("|---|---|");
@@ -95,7 +95,7 @@ export function renderMarkdown(result: ScanResult, showAll = false): string {
     lines.push(
       `${hidden.total} findings were downgraded to low confidence because the match is inside an unlinked ` +
         "reference document, a test fixture or a code comment. Linked instruction files under a skill are " +
-        "never downgraded. These findings still count toward the grade at half weight. " +
+        "never downgraded. These findings are excluded from the shown grade. " +
         "Run with `--all` to list them.",
     );
     lines.push("");
@@ -104,8 +104,8 @@ export function renderMarkdown(result: ScanResult, showAll = false): string {
     lines.push("");
     if (hidden.highOrCritical > 0) {
       lines.push(
-        `> **WARNING:** ${hidden.highOrCritical} hidden findings are high or critical severity and still ` +
-          "affect the grade. Run with `--all` to review them.",
+        `> **WARNING:** ${hidden.highOrCritical} hidden findings are high or critical severity and are ` +
+          "excluded from the shown grade. Run with `--all` to review them.",
       );
       lines.push("");
     }

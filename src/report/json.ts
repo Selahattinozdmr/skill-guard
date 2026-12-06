@@ -15,7 +15,7 @@ export function renderJson(result: ScanResult, showAll = false): string {
       hiddenBySeverity: hidden.bySeverity,
       hiddenHighOrCritical: hidden.highOrCritical,
       minConfidence: showAll ? "low" : "medium",
-      gradeBasis: "all findings; low-confidence findings count half weight",
+      gradeBasis: "shown findings; low-confidence findings excluded",
     },
   };
   return `${JSON.stringify(payload, null, 2)}\n`;
