@@ -13,6 +13,8 @@ It never executes scanned content and never uses the network unless you pass
 `--clone`. Rules are plain YAML; the only helper process is a bundled Python
 `ast` parser that reads `.py` files without importing them.
 
+**Website:** [https://selahattinozdmr.github.io/skill-guard/](https://selahattinozdmr.github.io/skill-guard/)
+
 ## Install
 
 ```sh
@@ -23,7 +25,7 @@ node dist/cli.js                  # scan your own Claude setup
 node dist/cli.js ./some-skill     # scan one directory or file
 ```
 
-An npm release (`npx skill-guard`) is planned but not published yet.
+From npm: `npx skill-guard` (or `npm i -g skill-guard`).
 
 Node 22 or newer. Python 3 is optional; without it the Python AST rules are
 skipped and the regex rules still run.

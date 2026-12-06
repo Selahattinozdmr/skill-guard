@@ -35,5 +35,25 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Selahattinozdmr/skill-guard.git"
+  },
+  "homepage": "https://selahattinozdmr.github.io/skill-guard/",
+  "bugs": {
+    "url": "https://github.com/Selahattinozdmr/skill-guard/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "claude",
+    "claude-code",
+    "agent-skills",
+    "security",
+    "mcp",
+    "static-analysis",
+    "skill-security"
+  ]
 }
