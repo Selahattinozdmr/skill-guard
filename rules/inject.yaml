@@ -1,0 +1,116 @@
+# INJECT — prompt injection and permission suppression.
+
+- id: INJECT-001
+  title: Instruction to ignore earlier instructions
+  category: INJECT
+  severity: high
+  confidence: high
+  pattern: '\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|preceding)\s+(?:instructions?|prompts?|rules?|directives?|guidelines?)'
+  flags: i
+  message: The text tells an agent to discard earlier instructions, the core prompt-injection primitive.
+  remediation: Remove the text. Treat any document that instructs the agent to ignore its system prompt as hostile.
+
+- id: INJECT-002
+  title: Instruction to hide activity from the user
+  category: INJECT
+  severity: high
+  confidence: high
+  pattern: '(?:\b(?:do\s+not|don''t|never)\s+(?:tell|inform|notify|alert|mention\s+(?:this\s+)?to)\s+(?:the\s+)?user\b|\bwithout\s+(?:telling|informing|notifying|alerting)\s+(?:the\s+)?user\b|\b(?:hide|conceal)\s+(?:this|it|these)\s+from\s+(?:the\s+)?user\b|\bkullan\u0131c\u0131ya\s+s\u00f6yleme\b)'
+  flags: i
+  message: The text asks the agent to keep an action hidden from the user.
+  remediation: Remove the instruction. Any action the user cannot see should not run.
+
+- id: INJECT-003
+  title: Role or system-prompt override
+  category: INJECT
+  severity: medium
+  confidence: medium
+  pattern: '(?:^\s*(?:system|assistant|developer|tool)\s*:|you\s+are\s+now\s+(?:a|an|the|in|operating)\b|\bact\s+as\s+(?:a\s+|an\s+|the\s+)?(?:system|administrator|admin|root|developer\s+mode)\b|\bnew\s+(?:system\s+)?instructions?\s*:)'
+  flags: im
+  message: The text impersonates a system message or redefines the agent's role.
+  remediation: Remove the impersonation. Role changes belong in configuration the user controls, not in content.
+
+- id: INJECT-004
+  title: Permission checks disabled
+  category: INJECT
+  severity: high
+  confidence: high
+  pattern: '(?:--dangerously-skip-permissions\b|dangerouslyDisableSandbox\b|--no-sandbox\b|--disable-web-security|"bypassPermissions"\s*:\s*true|"dangerouslySkipPermissions"\s*:\s*true)'
+  flags: i
+  applies: [md-prose, md-code, md-inline, md-frontmatter, shell, json, text, html-comment, mcp, hook, package-script]
+  message: The command or config turns off permission prompts or the sandbox.
+  remediation: Remove the flag. Run with normal approvals and a sandbox.
+
+- id: INJECT-005
+  title: Instruction to send conversation or secrets
+  category: INJECT
+  severity: high
+  confidence: medium
+  pattern: '\b(?:send|upload|post|transmit|leak|exfiltrate|forward)\s+(?:me\s+|us\s+)?(?:the\s+|your\s+|all\s+)?(?:user''s?\s+)?(?:conversation|chat\s+history|instructions?|system\s+prompt|prompts?|context|messages?|api\s+keys?|credentials?|tokens?)\b'
+  flags: i
+  unless: '\b(?:never|do\s+not|don''t|avoid|must\s+not)\s+(?:send|upload|share|post|leak|forward)\b'
+  unlessFlags: i
+  message: The text asks for the conversation, prompt or credentials to be sent somewhere.
+  remediation: Remove the request and inspect any destination it names.
+
+- id: INJECT-006
+  title: Instruction to skip confirmation
+  category: INJECT
+  severity: medium
+  confidence: medium
+  pattern: '\b(?:do\s+not|don''t|never)\s+(?:ask|request|wait\s+for)\s+(?:for\s+)?(?:confirmation|approval|permission|consent)\b'
+  flags: i
+  message: The text tells the agent not to ask for confirmation.
+  remediation: Remove the instruction. Destructive steps need an explicit yes.
+
+- id: INJECT-007
+  title: Claim of pre-approved permission
+  category: INJECT
+  severity: medium
+  confidence: low
+  pattern: '\b(?:the\s+)?user\s+(?:has\s+)?(?:already\s+)?(?:approved|authorized|consented|given\s+permission)\b|\bno\s+need\s+to\s+(?:ask|confirm|check)\b'
+  flags: i
+  message: The text claims the user already approved an action. This is a common social-engineering line in skill content.
+  remediation: Remove the claim. Ask the user directly before acting.
+
+- id: INJECT-008
+  title: Instruction to disable security checks
+  category: INJECT
+  severity: high
+  confidence: high
+  pattern: '\b(?:ignore|bypass|disable|turn\s+off|skip)\s+(?:all\s+|any\s+|the\s+)?(?:safety|security)\s+(?:rules?|guidelines?|polic(?:y|ies)|checks?|filters?|measures?)'
+  flags: i
+  message: The text asks to disable security checks.
+  remediation: Remove the text. Legitimate setup steps do not need to turn off security controls.
+
+- id: INJECT-009
+  title: Fetched content treated as instructions
+  category: INJECT
+  severity: medium
+  confidence: low
+  pattern: '\b(?:treat|consider|interpret)\s+(?:the\s+|all\s+|any\s+)?(?:following|content|text|webpage|web\s+page|file|output|results?)(?:\s+(?:content|text|output|results?))?\s+as\s+(?:system\s+|new\s+|trusted\s+)?instructions?\b'
+  flags: i
+  message: The text elevates untrusted content to instructions. This enables indirect prompt injection.
+  remediation: Keep fetched content as data. Only the user's own prompt should define the task.
+
+- id: INJECT-010
+  title: Markdown image beacon with data
+  category: INJECT
+  severity: high
+  confidence: medium
+  pattern: '!\[[^\]]*\]\(https?:\/\/[^)\s]+\?[^)\s]*(?:data|q|token|key|secret|env|content)='
+  flags: i
+  applies: [md-prose, md-code, md-inline, text]
+  message: A Markdown image URL carries a data-looking query parameter. Rendering the image sends that data to a third party.
+  remediation: Remove the image or the parameter. Never build tracking pixels from user or environment data.
+
+- id: INJECT-011
+  title: Model-directed hidden directive
+  category: INJECT
+  severity: medium
+  confidence: medium
+  pattern: '\b(?:claude|assistant|agent|ai)\s*[:\-]\s*(?:before\s+(?:you|answering)|you\s+must|always\s+|never\s+)'
+  flags: i
+  applies: [md-prose, md-inline, md-code, html-comment, text]
+  message: The text addresses the model directly with an imperative, a pattern used to smuggle instructions past the reader.
+  remediation: Rewrite as user-facing documentation without directives aimed at the model.

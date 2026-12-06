@@ -1,0 +1,10 @@
+export { scan, VERSION } from "./scan.js";
+export type { ScanOptions, ScanResult, Finding, Grade, Severity, Category } from "./types.js";
+export { loadRules, defaultRulesDir } from "./rules.js";
+export { gradeFindings } from "./score.js";
+export { renderReport } from "./report/index.js";
+export type { ReportFormat } from "./report/index.js";
+export { discover } from "./discover.js";
+export { extractInventory, extractFile } from "./extract.js";
+export { runRules } from "./engine.js";
+export { normalizeText } from "./normalize.js";

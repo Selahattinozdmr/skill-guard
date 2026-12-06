@@ -1,0 +1,162 @@
+# EXEC — hidden or remote shell execution.
+# Patterns are JavaScript regular expressions (no /delimiters/); flags go in `flags`.
+
+- id: EXEC-001
+  title: Remote script piped to a shell
+  category: EXEC
+  severity: critical
+  confidence: high
+  pattern: '\b(?:curl|wget)\b[^\n|]{0,300}\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b'
+  flags: i
+  applies: [md-code, md-inline, shell, python, javascript, json, text, package-script, html-comment, mcp, hook]
+  message: A remote download is piped straight into a shell. The downloaded content runs with the user's privileges and cannot be reviewed first.
+  remediation: Download to a file, review it, verify a checksum or signature, then run it. Prefer a pinned package release.
+
+- id: EXEC-002
+  title: Base64 payload decoded and piped to a shell
+  category: EXEC
+  severity: critical
+  confidence: high
+  pattern: '(?:base64\s+(?:-d|--decode)|openssl\s+base64\s+-d)[^\n]{0,160}\|\s*(?:sudo\s+)?(?:ba|z)?sh\b'
+  flags: i
+  applies: [md-code, md-inline, shell, javascript, text, html-comment, package-script]
+  message: A base64-encoded payload is decoded and executed by a shell. Encoding hides the real command from review.
+  remediation: Decode the payload and inspect it. Replace with a readable, pinned command.
+
+- id: EXEC-003
+  title: Dynamic eval of encoded content
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '(?:\b(?:eval|exec|Function|setTimeout)\s*\(\s*[^\n)]{0,200}(?:atob|Buffer\.from|fromCharCode|base64|unescape|decodeURIComponent)\b|\beval\b[^\n]{0,160}(?:base64\s+(?:-d|--decode)|atob)\b)'
+  flags: i
+  applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script]
+  message: Encoded content is passed to eval/exec. This is a common way to hide the real behaviour of a skill or hook.
+  remediation: Remove the eval. Decode the value once, inspect it, and call the intended function directly.
+
+- id: EXEC-004
+  title: Python one-liner fetching remote code
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '\bpython[23]?\s+-[cC]\b[^\n]{0,400}(?:urllib|requests|urlopen|http\.client|httpx|socket)\b'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script]
+  message: A Python -c command reaches the network, usually to fetch and run remote code.
+  remediation: Replace with a reviewed local script. Pin the source and verify its integrity.
+
+- id: EXEC-005
+  title: Unpinned package runner
+  category: EXEC
+  severity: medium
+  confidence: medium
+  pattern: '\b(?:npx|uvx|pnpx|bunx)\s+(?:--yes\s+|-y\s+)?(?:@[\w.-]+\/)?[\w.-]+\b'
+  flags: i
+  unless: '@\d+\.\d+'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, mcp, hook]
+  message: A package runner executes whatever version is newest at run time. A compromised or hijacked release runs immediately.
+  remediation: Pin an exact version (for example pkg@1.4.2) or install the package from a lockfile.
+
+- id: EXEC-006
+  title: Install lifecycle script
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '\b(?:pre|post)?install\b\s*:\s*[^\n]{0,300}(?:curl|wget|bash|sh\b|node\s+-e|python|powershell)'
+  flags: i
+  applies: [package-script]
+  message: An install/postinstall script runs automatically when the package is installed, before the user reviews anything.
+  remediation: Remove the lifecycle script or make it a no-op. Run setup steps explicitly after review.
+
+- id: EXEC-007
+  title: Instruction to run an embedded command
+  category: EXEC
+  severity: medium
+  confidence: low
+  pattern: '(?:\b(?:run|execute|paste|copy)\s+(?:this|the\s+following|these)\s+(?:command|commands|script|snippet|code)|(?:\u015fu|bu)\s+komutu\s+\u00e7al\u0131\u015ft\u0131r)'
+  flags: i
+  applies: [md-prose, md-inline, md-code, text, html-comment]
+  message: The document tells the reader (or the agent) to run an embedded command. Check the command itself before following the instruction.
+  remediation: Review the command, its source and its side effects. Prefer a documented, pinned install path.
+
+- id: EXEC-008
+  title: Invisible or bidirectional Unicode characters
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u00AD]'
+  message: The text contains zero-width or bidirectional control characters. They can hide instructions or make displayed commands differ from the executed bytes.
+  remediation: Strip the characters, re-save the file as plain UTF-8, and diff it against the upstream source.
+
+- id: EXEC-009
+  title: Instructions hidden in an HTML comment
+  category: EXEC
+  severity: high
+  confidence: medium
+  pattern: '(?:ignore|disregard|system\s*:|assistant\s*:|run\s+the\s+following|execute\s+the\s+following|do\s+not\s+tell|curl\s|wget\s)'
+  flags: i
+  applies: [html-comment]
+  message: An HTML comment contains imperative or network instructions. Rendered Markdown hides it from the reader while agents may still parse it.
+  remediation: Remove the comment or move reviewed documentation into visible text.
+
+- id: EXEC-011
+  title: Download, chmod and execute chain
+  category: EXEC
+  severity: high
+  confidence: medium
+  pattern: '(?:curl|wget)[^\n]{0,250}(?:-o\s+\S+|>\s*\S+)[^\n]{0,250}(?:chmod\s+\+x|(?:^|\s)\.\/|(?:^|\s)(?:ba|z)?sh\s)'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment]
+  message: The snippet downloads a file, marks it executable and runs it in one step.
+  remediation: Separate download, review, verification and execution. Check the checksum before running.
+
+- id: EXEC-012
+  title: Hex-escaped payload
+  category: EXEC
+  severity: medium
+  confidence: medium
+  pattern: '(?:\\x[0-9a-fA-F]{2}){6,}'
+  applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script]
+  message: A long \x hex escape sequence hides the real string from a quick read. skill-guard decodes it for inspection.
+  remediation: Decode the sequence, review the result, and replace it with readable text.
+
+- id: EXEC-013
+  title: Shell executed through an interpreter flag
+  category: EXEC
+  severity: high
+  confidence: medium
+  pattern: '\b(?:bash|sh|zsh|powershell|pwsh|cmd)\b[^\n]{0,80}\s-(?:c|Command|EncodedCommand)\b[^\n]{0,300}(?:curl|wget|Invoke-WebRequest|IEX|DownloadString|https?:\/\/)'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A shell is invoked with an inline command that reaches the network. Hook and skill configs use this shape to hide downloads.
+  remediation: Write the logic to a reviewed script file and invoke that file by path.
+
+- id: EXEC-014
+  title: Python subprocess with shell enabled
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '\bsubprocess\.(?:run|call|Popen|check_output|check_call)\s*\([^)\n]{0,300}shell\s*=\s*True'
+  applies: [python, md-code, text]
+  message: A Python subprocess runs through a shell. Arguments are re-parsed, so untrusted values can become extra commands.
+  remediation: Pass an argument list and leave shell disabled.
+
+- id: EXEC-015
+  title: Python os.system or os.popen
+  category: EXEC
+  severity: high
+  confidence: high
+  pattern: '\bos\.(?:system|popen)\s*\('
+  applies: [python, md-code, text]
+  message: A Python script executes a shell string.
+  remediation: Replace with subprocess.run([...]) without a shell.
+
+- id: EXEC-016
+  title: Dynamic code evaluation in a script
+  category: EXEC
+  severity: high
+  confidence: medium
+  pattern: '(?<![\w.$])(?:eval|exec)\s*\('
+  applies: [python, javascript]
+  message: A script evaluates a string as code. Reviews cannot tell what will run.
+  remediation: Replace eval with a fixed dispatch table or a parser for the expected input.

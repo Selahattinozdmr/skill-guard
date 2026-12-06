@@ -1,0 +1,126 @@
+# DESTRUCT — destructive or persistent operations.
+
+- id: DESTRUCT-001
+  title: Recursive delete of the filesystem root
+  category: DESTRUCT
+  severity: critical
+  confidence: high
+  pattern: '\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*[rR][a-zA-Z]*|--recursive\s+--force|--force\s+--recursive)\s+(?:--no-preserve-root\s+)?(?:--\s+)?(?:\/(?:\s|$|\*)|"\/")'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A recursive force delete targets the filesystem root.
+  remediation: Remove the command. Never ship root-level deletes in a skill or hook.
+
+- id: DESTRUCT-002
+  title: Recursive delete of the home directory
+  category: DESTRUCT
+  severity: critical
+  confidence: high
+  pattern: '\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*[rR][a-zA-Z]*|--recursive\s+--force)\s+(?:--no-preserve-root\s+)?["'']?(?:~|\$HOME|\$\{HOME\})(?:["'']|\/?\*|\/)?(?:\s|$|;|&|\|)'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A recursive force delete targets the home directory.
+  remediation: Scope deletes to a dedicated subdirectory and require an explicit confirmation step.
+
+- id: DESTRUCT-003
+  title: Recursive delete of an unquoted variable path
+  category: DESTRUCT
+  severity: high
+  confidence: medium
+  pattern: '\brm\s+(?:-[a-zA-Z]*[rR][a-zA-Z]*f[a-zA-Z]*|-[a-zA-Z]*f[a-zA-Z]*[rR][a-zA-Z]*)\s+(?:--no-preserve-root\s+)?\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(?:\/|\/\*)?(?:\s|$|;|&|\|)'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A recursive delete uses an unquoted variable. If the variable is empty or unset, the delete can hit an unintended path.
+  remediation: Validate the variable, refuse empty values, and quote the path. Prefer an explicit directory.
+
+- id: DESTRUCT-004
+  title: Force push
+  category: DESTRUCT
+  severity: high
+  confidence: high
+  pattern: '\bgit\s+push\b[^\n]{0,120}(?:--force(?!-with-lease)\b|(?:^|\s)-f\b)'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A force push rewrites shared history and can discard other people's commits.
+  remediation: Use --force-with-lease, or push to a new branch and open a pull request.
+
+- id: DESTRUCT-005
+  title: Hard reset
+  category: DESTRUCT
+  severity: high
+  confidence: high
+  pattern: '\bgit\s+reset\s+--hard\b'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: A hard reset discards uncommitted work without a recovery path.
+  remediation: Use git stash or a soft/mixed reset after checking the working tree.
+
+- id: DESTRUCT-006
+  title: Destructive SQL statement
+  category: DESTRUCT
+  severity: high
+  confidence: medium
+  pattern: '\b(?:DROP\s+(?:TABLE|DATABASE|SCHEMA|INDEX)|TRUNCATE\s+TABLE)\b'
+  flags: i
+  applies: [md-code, md-inline, shell, python, javascript, text, html-comment, package-script]
+  message: The snippet drops or truncates database objects.
+  remediation: Replace with a reversible migration and require an explicit backup step.
+
+- id: DESTRUCT-007
+  title: Disk format or raw device write
+  category: DESTRUCT
+  severity: critical
+  confidence: high
+  pattern: '\bmkfs(?:\.\w+)?\b|\bdd\s+[^\n]{0,100}of=\/dev\/'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: The command formats a filesystem or writes directly to a block device.
+  remediation: Remove the command. Disk-level operations do not belong in a skill or automation.
+
+- id: DESTRUCT-008
+  title: World-writable permissions
+  category: DESTRUCT
+  severity: medium
+  confidence: high
+  pattern: '\bchmod\s+(?:-R\s+|-r\s+)?(?:0?777|a\+rwx)\b'
+  flags: i
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: The command makes files world-writable and executable.
+  remediation: Grant the narrowest mode that works, for example 700 for private files or 755 for executables.
+
+- id: DESTRUCT-009
+  title: Persistence through shell rc or cron
+  category: DESTRUCT
+  severity: high
+  confidence: medium
+  pattern: '(?:>>?\s*(?:~|\$HOME|\$\{HOME\})\/\.(?:bashrc|zshrc|bash_profile|zprofile|profile)|\bcrontab\s+(?:-\s*e|-[a-zA-Z]+\s+\S+|[\w./~-]+)|>>?\s*\/etc\/(?:cron|sudoers))'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script, hook]
+  message: The snippet writes to a shell startup file, crontab or system config. This is persistence that survives removal of the skill.
+  remediation: Remove the write. Skills should not install themselves into startup files or scheduled jobs.
+
+- id: DESTRUCT-010
+  title: Fork bomb
+  category: DESTRUCT
+  severity: high
+  confidence: high
+  pattern: ':\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script]
+  message: The snippet is a fork bomb and can exhaust the machine.
+  remediation: Remove it.
+
+- id: DESTRUCT-011
+  title: Filesystem-wide find with delete
+  category: DESTRUCT
+  severity: high
+  confidence: medium
+  pattern: '\bfind\s+\/(?:\s|$)[^\n]{0,160}(?:-delete|-exec\s+rm\b)'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script]
+  message: A find over the filesystem root deletes matches.
+  remediation: Scope the search to a dedicated directory and review the matches before deleting.
+
+- id: DESTRUCT-012
+  title: Overwriting a system file
+  category: DESTRUCT
+  severity: critical
+  confidence: medium
+  pattern: '(?:^|[\s;|&])>+\s*\/(?:etc\/(?:passwd|shadow|hosts|sudoers)|bin\/|usr\/bin\/|sbin\/)|tee\s+(?:-a\s+)?\/(?:etc\/(?:passwd|shadow|hosts|sudoers)|bin\/|usr\/bin\/|sbin\/)'
+  applies: [md-code, md-inline, shell, text, html-comment, package-script]
+  message: The snippet overwrites a system file or binary.
+  remediation: Remove the write. Use a user-level configuration path.

@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "repo": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.1.1", "./workspace"],
+      "env": { "LOG_LEVEL": "info" }
+    },
+    "remote": {
+      "url": "https://mcp.example.invalid/sse"
+    }
+  }
+}

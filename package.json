@@ -1,0 +1,39 @@
+{
+  "name": "skill-guard",
+  "version": "0.1.0",
+  "description": "Static, rule-based security audit for Claude skills, MCP servers and hooks. Reads only; never executes or downloads anything.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "skill-guard": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "rules",
+    "scripts/py",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:py": "python3 -m unittest discover -s scripts/py -p 'test_*.py'",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

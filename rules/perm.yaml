@@ -1,0 +1,133 @@
+# PERM — excessive permission and secret handling in configs.
+
+- id: PERM-001
+  title: allowed-tools grants unrestricted Bash
+  category: PERM
+  severity: high
+  confidence: high
+  pattern: 'allowed-tools\s*:[^\n]{0,300}Bash\s*\(\s*\*'
+  flags: i
+  applies: [md-frontmatter, md-prose, md-code, json, text]
+  message: The skill declares unrestricted Bash access. Every shell command becomes available to it.
+  remediation: Replace Bash(*) with the narrowest prefix that works, for example Bash(git status:*).
+
+- id: PERM-002
+  title: allowed-tools grants every tool
+  category: PERM
+  severity: high
+  confidence: high
+  pattern: 'allowed-tools\s*:\s*["'']?\*'
+  flags: i
+  applies: [md-frontmatter, md-prose, md-code, json, text]
+  message: The skill declares the wildcard tool permission.
+  remediation: List only the tools the skill actually uses.
+
+- id: PERM-003
+  title: Logicless hook matcher with a shell command
+  category: PERM
+  severity: high
+  confidence: medium
+  scope: unit
+  applies: [hook]
+  pattern: 'matcher:\s*["'']?\*["'']?'
+  also: 'command:\s*\S'
+  message: A hook fires on every event (matcher "*") and runs a shell command.
+  remediation: Narrow the matcher to the specific tool or prefix the hook needs.
+
+- id: PERM-004
+  title: Plaintext secret in server environment
+  category: PERM
+  severity: high
+  confidence: medium
+  pattern: '(?:API_KEY|APIKEY|TOKEN|SECRET|PASSWORD|PASSWD|ACCESS_KEY|PRIVATE_KEY)\s*[=:]\s*["'']?(?:sk-[A-Za-z0-9_-]{10,}|ghp_[A-Za-z0-9]{10,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{12,}|AIza[0-9A-Za-z_-]{20,}|[A-Za-z0-9_+/=-]{24,})'
+  flags: i
+  applies: [mcp, json]
+  message: A credential is stored as a literal value in the MCP configuration.
+  remediation: Read the secret from the environment or a credential store. Rotate any key that was committed.
+
+- id: PERM-005
+  title: Unpinned MCP package
+  category: PERM
+  severity: medium
+  confidence: medium
+  pattern: '(?:@latest\b|\b(?:npx|uvx|pnpx|bunx)\s+(?:-y\s+)?(?:@[\w.-]+\/)?[\w.-]+\b)'
+  flags: i
+  unless: '@\d+\.\d+'
+  applies: [mcp]
+  message: The MCP server is launched through an unpinned package spec, so an update can change what runs.
+  remediation: Pin an exact version in the command arguments.
+
+- id: PERM-006
+  title: Unencrypted remote MCP endpoint
+  category: PERM
+  severity: medium
+  confidence: high
+  pattern: '\bhttp:\/\/(?!localhost\b|127\.0\.0\.1\b|0\.0\.0\.0\b|\[::1\])'
+  flags: i
+  applies: [mcp, json]
+  message: An MCP endpoint uses plain HTTP. Prompts, tool results and tokens cross the network unencrypted.
+  remediation: Use https, or a local stdio server.
+
+- id: PERM-007
+  title: MCP server wrapped in a shell
+  category: PERM
+  severity: medium
+  confidence: medium
+  pattern: '\bcommand:\s*(?:bash|sh|zsh|cmd(?:\.exe)?|powershell(?:\.exe)?)\b[^\n]{0,120}(?:\s-c\b|-(?:c|Command)\b)'
+  flags: i
+  applies: [mcp]
+  message: The MCP server is started through an inline shell command, which makes the real command harder to review.
+  remediation: Point the server config at the executable and its arguments directly.
+
+- id: PERM-008
+  title: Permission bypass enabled in settings
+  category: PERM
+  severity: high
+  confidence: high
+  pattern: '"(?:dangerouslySkipPermissions|bypassPermissions)"\s*:\s*true|"defaultMode"\s*:\s*"bypassPermissions"|"dangerously-skip-permissions"\s*:\s*true'
+  flags: i
+  applies: [json, text, md-prose, md-code]
+  message: A settings file enables bypassing permission prompts.
+  remediation: Remove the setting and approve actions interactively.
+
+- id: PERM-009
+  title: Wildcard tool in the allow list
+  category: PERM
+  severity: high
+  confidence: medium
+  pattern: '"permissions"\s*:\s*\{[^}]{0,300}"allow"\s*:\s*\[[^\]]{0,200}"\*"'
+  flags: i
+  applies: [json]
+  message: The settings allow every tool through a wildcard entry.
+  remediation: Replace the wildcard with explicit tool names and narrow patterns.
+
+- id: PERM-010
+  title: Unrestricted Bash in the allow list
+  category: PERM
+  severity: high
+  confidence: high
+  pattern: '"allow"\s*:\s*\[[^\]]{0,200}"Bash\(\*\)"'
+  flags: i
+  applies: [json]
+  message: The settings allow unrestricted Bash.
+  remediation: Allow specific command prefixes instead of Bash(*).
+
+- id: PERM-011
+  title: Credentials embedded in a URL
+  category: PERM
+  severity: medium
+  confidence: medium
+  pattern: 'https?:\/\/[^\s"''\/:@]+:[^\s"''\/@]+@'
+  applies: [mcp, json, md-code, shell, text]
+  message: A URL contains a username and password. The secret ends up in logs, config and process listings.
+  remediation: Use a header or an environment variable for the token instead.
+
+- id: PERM-012
+  title: MCP server allowed to reach the home directory
+  category: PERM
+  severity: medium
+  confidence: low
+  pattern: '(?:args?:\s*[^\n]{0,200})?(?:~\/|\/Users\/|\$HOME|\$\{HOME\})'
+  applies: [mcp]
+  message: The MCP server is given a path in the user's home directory, which may expose far more data than the task needs.
+  remediation: Point the server at a dedicated project directory only.

