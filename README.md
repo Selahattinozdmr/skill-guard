@@ -16,17 +16,14 @@ It never executes scanned content and never uses the network unless you pass
 ## Install
 
 ```sh
-npx skill-guard@0.1.0                 # scan your own Claude setup
-npx skill-guard@0.1.0 ./some-skill    # scan one directory or file
+git clone https://github.com/Selahattinozdmr/skill-guard
+cd skill-guard
+npm install && npm run build
+node dist/cli.js                  # scan your own Claude setup
+node dist/cli.js ./some-skill     # scan one directory or file
 ```
 
-From source:
-
-```sh
-npm install
-npm run build
-node dist/cli.js --help
-```
+An npm release (`npx skill-guard`) is planned but not published yet.
 
 Node 22 or newer. Python 3 is optional; without it the Python AST rules are
 skipped and the regex rules still run.
@@ -34,10 +31,10 @@ skipped and the regex rules still run.
 ## Demo
 
 ```console
-$ npx skill-guard@0.1.0 corpus/malicious/curl-pipe
+$ node dist/cli.js corpus/malicious/curl-pipe
 skill-guard 0.1.0 — static audit (read-only, never executes scanned content)
 Target : corpus/malicious/curl-pipe
-Base   : /Users/selahattin/Developer/os-skills/skill-guard/corpus/malicious/curl-pipe
+Base   : <repo>/corpus/malicious/curl-pipe
 Scanned: 1 file, 1 skill, 0 MCP servers, 0 hooks in 23 ms
 Grade  : F (score 0/100) — based on all findings; low-confidence findings count half weight
 
