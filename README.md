@@ -181,3 +181,5 @@ installed or executed by the tests.
 npm test
 npm run test:py
 ```
+
+Built by [Ozdex](https://ozdex.dev/?utm_source=github&utm_medium=readme).
